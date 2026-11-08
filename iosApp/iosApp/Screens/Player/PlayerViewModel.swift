@@ -6406,7 +6406,10 @@ class PlayerViewModel {
         origin: LoadOrigin = .userInitiated,
         // A version switch the viewer chose: a quality change once its plan
         // is adopted, not a new attempt.
-        viewerQualityChange: Bool = false
+        viewerQualityChange: Bool = false,
+        // The play intent a stale-session renewal carries over, so a paused
+        // item renews paused. nil keeps the load's own default.
+        resume: Bool? = nil
     ) {
         guard !isDisposed else { return }
         // Picking another title is a deliberate start. Reloads of the same
@@ -6777,7 +6780,7 @@ class PlayerViewModel {
                     streamRequest: streamRequest,
                     expectedStreamLoadGeneration: currentStreamLoadGeneration,
                     shouldPlayWhenReady: !self.isWatchPartyPlayback
-                        && (self.freshLoadPlayIntent ?? reconnectResume ?? true)
+                        && (self.freshLoadPlayIntent ?? reconnectResume ?? resume ?? true)
                 )
                 // Seeks made while the reconnect's start was out, or while
                 // this load prepared or loaded, are applied once it is
@@ -7208,6 +7211,8 @@ class PlayerViewModel {
         let resumePosition = observedPosition.isFinite
             ? max(0, observedPosition)
             : max(0, currentTime)
+        // A session that expired while paused (e.g. offline) renews paused.
+        let resume = aetherPlaybackController.shouldPlayWhenReady
         let contentId = currentWatchDetail?.contentId ?? lastLoadRequest.contentId
         let durationHint = duration.isFinite && duration > 0
             ? duration
@@ -7236,7 +7241,8 @@ class PlayerViewModel {
                 progressPosition: nil,
                 resumePositionOverride: resumePosition,
                 allowNearEndResume: true,
-                origin: .recovery
+                origin: .recovery,
+                resume: resume
             )
         }
         return true
